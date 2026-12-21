@@ -118,6 +118,34 @@ Your browser opens at http://localhost:3000.
 Logs are in `~/Library/Logs/FishTank/fishtank.log`. A Mac is fine for a home
 or demo tank; for a public site use a server (above) for HTTPS and uptime.
 
+## Windows (run it on your own computer)
+
+Works on Windows 10 and 11 and needs no administrator rights. Unpack the archive
+(Windows 11 can open `.tar.gz` in File Explorer; on Windows 10 run
+`tar -xzf fishtank-0.1.0.tar.gz` in a Command Prompt), or download the ZIP from
+GitHub. Then double-click `deploy\install-windows.cmd`, or in a Command Prompt:
+
+```bat
+cd fishtank-0.1.0
+deploy\install-windows.cmd
+```
+
+It installs Node.js LTS with winget if needed, copies the app to
+`%LOCALAPPDATA%\FishTank`, and registers a Scheduled Task named "FishTank" that
+starts it hidden when you sign in and restarts it after a crash. Your browser
+opens at http://localhost:3000.
+
+| Command | What it does |
+|---|---|
+| `deploy\install-windows.cmd -Lan` | Also reachable from phones and laptops on your network |
+| `deploy\install-windows.cmd -Port 8080` | Use another port |
+| `deploy\install-windows.cmd status` / `stop` / `start` | Control it |
+| `deploy\install-windows.cmd` again | Update to a newer package (keeps your drawings) |
+| `deploy\install-windows.cmd uninstall` | Remove it; asks before deleting drawings |
+
+Logs are in `%LOCALAPPDATA%\FishTank\logs`. With `-Lan`, click Allow when
+Windows Firewall asks about Node.js.
+
 ## Configuration (`.env`)
 
 | Variable | Required | Meaning |
