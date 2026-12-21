@@ -1,0 +1,40 @@
+# FishTank + Caddy (automatic HTTPS via Let's Encrypt).
+# Usage: ./deploy/setup.sh   (or: cp .env.example .env, edit, docker compose up -d --build)
+services:
+  app:
+    build: .
+    image: fishtank:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATA_DIR: /app/data
+    volumes:
+      - fishtank-data:/app/data          # SQLite database + drawings
+    expose:
+      - "3000"                            # only reachable through Caddy
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"                     # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data                  # TLS certificates
+      - caddy-config:/config
+
+volumes:
+  fishtank-data:
+  caddy-data:
+  caddy-config:

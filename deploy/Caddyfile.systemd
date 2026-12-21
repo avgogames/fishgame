@@ -1,0 +1,5 @@
+# Caddyfile for Option B (no Docker): FishTank runs on 127.0.0.1:3000.
+fishtank.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}

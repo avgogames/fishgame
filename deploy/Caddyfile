@@ -1,0 +1,16 @@
+# Caddy gets and renews HTTPS certificates automatically for {$DOMAIN}.
+# WebSockets (/ws) are proxied without any extra config.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000 {
+		health_uri /api/health
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	log {
+		output stdout
+		format console
+	}
+}

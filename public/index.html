@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FishTank — draw a fish, watch it swim</title>
+  <meta name="description" content="Draw a fish and watch it swim in a live aquarium shared with everyone.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐟</text></svg>">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <canvas id="tank" aria-label="Shared aquarium"></canvas>
+
+  <header class="topbar">
+    <h1 class="logo">FishTank</h1>
+    <p class="stats"><span id="fish-count">0</span> fish · <span id="online">1</span> watching</p>
+    <nav class="actions">
+      <button id="toggle-music" class="btn ghost icon" aria-pressed="true" title="Background music">🎵</button>
+      <button id="toggle-sfx" class="btn ghost icon" aria-pressed="true" title="Sound effects">🔊</button>
+      <button id="feed" class="btn ghost" title="Or click anywhere in the water">🍤 Feed</button>
+      <button id="open-embed" class="btn ghost" title="Put this tank on your website">&lt;/&gt; Embed</button>
+      <button id="open-gallery" class="btn ghost">Gallery</button>
+      <button id="open-draw" class="btn primary">Draw</button>
+    </nav>
+  </header>
+
+  <p id="empty-hint" class="empty-hint" hidden>The tank is empty. Draw a fish, a plant or a decoration to get it started!</p>
+
+  <!-- Fish info card, shown when a fish is clicked -->
+  <aside id="fish-card" class="card" hidden>
+    <button class="close" data-close aria-label="Close">×</button>
+    <img id="card-img" alt="">
+    <h2 id="card-name"></h2>
+    <p class="muted">by <span id="card-artist"></span> · <span id="card-age"></span></p>
+    <p id="card-tags" class="muted"></p>
+    <div class="row">
+      <button id="card-like" class="btn like">♥ <span id="card-likes">0</span></button>
+      <button id="card-report" class="btn ghost small">Report</button>
+      <button id="card-delete" class="btn ghost small" hidden>Remove</button>
+    </div>
+  </aside>
+
+  <!-- Drawing modal -->
+  <dialog id="draw-dialog" class="modal">
+    <form method="dialog" id="draw-form">
+      <header class="modal-head">
+        <h2>Draw something</h2>
+        <div id="kind-picker" class="tabs" role="radiogroup" aria-label="What are you drawing?">
+          <button type="button" class="tab selected" data-kind="fish">🐟 Fish</button>
+          <button type="button" class="tab" data-kind="plant">🌿 Plant</button>
+          <button type="button" class="tab" data-kind="branch">🪵 Branch</button>
+          <button type="button" class="tab" data-kind="decor">🏰 Decoration</button>
+          <button type="button" class="tab" data-kind="crab">🦀 Crab</button>
+          <button type="button" class="tab" data-kind="starfish">⭐ Starfish</button>
+        </div>
+        <button type="button" class="close" data-close aria-label="Close">×</button>
+      </header>
+      <p id="draw-hint" class="muted"></p>
+      <div id="fish-options" class="fish-options">
+        <div class="tabs" id="speed-picker" role="radiogroup" aria-label="Swimming speed">
+          <span class="opt-label">Speed</span>
+          <button type="button" class="tab" data-speed="slow">🐢 Slow</button>
+          <button type="button" class="tab selected" data-speed="normal">🐟 Normal</button>
+          <button type="button" class="tab" data-speed="fast">⚡ Fast</button>
+        </div>
+        <label class="check"><input type="checkbox" id="fish-predator"> 🦈 Predator — hunts smaller fish</label>
+      </div>
+      <div class="pad-wrap"><canvas id="pad" width="640" height="380"></canvas></div>
+      <div class="toolbar">
+        <div id="palette" class="palette" role="radiogroup" aria-label="Colour"></div>
+        <div id="tools" class="tools" role="radiogroup" aria-label="Tool">
+          <button type="button" data-tool="brush" class="tool selected" title="Brush">🖌️</button>
+          <button type="button" data-tool="fill" class="tool" title="Fill bucket: click inside a closed shape">🪣</button>
+          <button type="button" data-tool="eraser" class="tool" title="Eraser">🧽</button>
+        </div>
+        <div class="sizes" role="radiogroup" aria-label="Brush size">
+          <button type="button" data-size="4" class="size" title="Fine"><i class="dot d1"></i></button>
+          <button type="button" data-size="9" class="size selected" title="Medium"><i class="dot d2"></i></button>
+          <button type="button" data-size="18" class="size" title="Large"><i class="dot d3"></i></button>
+          <button type="button" data-size="32" class="size" title="Extra large"><i class="dot d4"></i></button>
+          <button type="button" data-size="56" class="size" title="Huge"><i class="dot d5"></i></button>
+        </div>
+        <div class="tools">
+          <button type="button" id="tool-undo" class="btn ghost small">Undo</button>
+          <button type="button" id="tool-clear" class="btn ghost small">Clear</button>
+        </div>
+      </div>
+      <div class="fields">
+        <label><span id="name-label">Fish name</span> <input id="fish-name" maxlength="24" required placeholder="Sir Bubbles"></label>
+        <label>Your name <input id="fish-artist" maxlength="24" placeholder="Anonymous"></label>
+      </div>
+      <p id="draw-error" class="error" role="alert"></p>
+      <footer class="modal-foot">
+        <button type="button" class="btn ghost" data-close>Cancel</button>
+        <button type="submit" id="draw-submit" class="btn primary">Add to tank</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Gallery modal -->
+  <dialog id="gallery-dialog" class="modal wide">
+    <header class="modal-head">
+      <h2>Gallery</h2>
+      <div class="tabs" role="tablist">
+        <button class="tab selected" data-sort="recent" role="tab">Newest</button>
+        <button class="tab" data-sort="top" role="tab">Most loved</button>
+        <button class="tab" data-sort="mine" role="tab">Mine</button>
+      </div>
+      <button type="button" class="close" data-close aria-label="Close">×</button>
+    </header>
+    <ul id="gallery-grid" class="grid"></ul>
+    <button id="gallery-more" class="btn ghost" hidden>Load more</button>
+  </dialog>
+
+  <!-- Embed code generator -->
+  <dialog id="embed-dialog" class="modal">
+    <header class="modal-head">
+      <h2>Embed this tank</h2>
+      <button type="button" class="close" data-close aria-label="Close">×</button>
+    </header>
+    <p class="muted">Paste this code into any web page to show the live aquarium. Visitors can watch, feed and draw right there.</p>
+    <div class="embed-options">
+      <label>Width <input id="embed-width" value="100%" maxlength="8"></label>
+      <label>Height <input id="embed-height" value="500" maxlength="8"></label>
+      <label class="check"><input type="checkbox" id="embed-controls" checked> Show buttons (draw, feed, gallery)</label>
+      <label class="check"><input type="checkbox" id="embed-music"> Start with music on</label>
+    </div>
+    <textarea id="embed-code" class="embed-code" readonly rows="5" spellcheck="false"></textarea>
+    <footer class="modal-foot">
+      <a id="embed-preview" class="btn ghost" target="_blank" rel="noopener">Preview ↗</a>
+      <button type="button" id="embed-copy" class="btn primary">Copy code</button>
+    </footer>
+  </dialog>
+
+  <a id="embed-badge" class="embed-badge" target="_blank" rel="noopener" hidden>🐟 FishTank ↗</a>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

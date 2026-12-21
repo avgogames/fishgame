@@ -1,0 +1,31 @@
+# systemd unit for running FishTank without Docker.
+# Install: see DEPLOY.md ("Option B"). Put a reverse proxy with HTTPS (e.g. Caddy) in front.
+[Unit]
+Description=FishTank shared aquarium
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fishtank
+Group=fishtank
+WorkingDirectory=/opt/fishtank
+EnvironmentFile=/opt/fishtank/.env
+Environment=NODE_ENV=production
+Environment=DATA_DIR=/var/lib/fishtank
+Environment=HOST=127.0.0.1
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning server/index.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/fishtank
+StateDirectory=fishtank
+
+[Install]
+WantedBy=multi-user.target
